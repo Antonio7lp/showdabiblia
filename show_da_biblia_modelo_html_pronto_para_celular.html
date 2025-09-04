@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Show da Bíblia</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f5f5f5; text-align: center; margin: 0; padding: 0; }
+    .container { max-width: 600px; margin: auto; padding: 20px; }
+    h1 { color: #2c3e50; }
+    .question { font-size: 20px; margin: 20px 0; }
+    .options button, .lifelines button, .start-btn, .restart-btn { display: block; width: 100%; margin: 8px 0; padding: 12px; border: none; border-radius: 6px; background: #3498db; color: white; font-size: 16px; cursor: pointer; }
+    .options button:hover, .lifelines button:hover, .start-btn:hover, .restart-btn:hover { background: #2980b9; }
+    .hidden { display: none; }
+    .score { margin-top: 20px; font-weight: bold; }
+    .level { margin-top: 10px; font-size: 18px; color: #27ae60; font-weight: bold; }
+    .prize { margin-top: 15px; font-size: 18px; color: #8e44ad; font-weight: bold; }
+    .lifelines { margin-top: 20px; }
+    .lifelines button { background: #e67e22; }
+    .lifelines button:disabled { background: #bdc3c7; cursor: not-allowed; }
+    #startScreen { margin-top: 100px; }
+    #endScreen { margin-top: 100px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div id="startScreen">
+      <h1>Show da Bíblia 📖✨</h1>
+      <p>Teste seus conhecimentos bíblicos e chegue até o prêmio máximo de R$ 1.000.000!</p>
+      <button class="start-btn" id="startBtn">Começar Jogo</button>
+    </div>
+
+    <div id="game" class="hidden">
+      <h1>Show da Bíblia 📖✨</h1>
+      <div class="level" id="level">Nível: Fácil</div>
+      <div class="question" id="question">Pergunta aparecerá aqui</div>
+      <div class="options" id="options"></div>
+      <div class="score" id="score">Pontuação: 0</div>
+      <div class="prize" id="prize">Prêmio atual: R$ 1.000</div>
+      <div class="lifelines">
+        <button id="btn5050">50/50</button>
+        <button id="btnSkip">Pular</button>
+        <button id="btnUni">Universitários</button>
+      </div>
+    </div>
+
+    <div id="endScreen" class="hidden">
+      <h1>🎉 Fim de Jogo 🎉</h1>
+      <p id="finalMessage"></p>
+      <button class="restart-btn" id="restartBtn">Jogar Novamente</button>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const questions = [
+        { q: "Quem construiu a arca?", options: ["Moisés", "Noé", "Abraão", "Elias"], answer: 1, level: "Fácil" },
+        { q: "Onde Jesus nasceu?", options: ["Jerusalém", "Nazaré", "Belém", "Galileia"], answer: 2, level: "Fácil" },
+        { q: "Quem foi lançado na cova dos leões?", options: ["Daniel", "José", "Paulo", "Pedro"], answer: 0, level: "Fácil" },
+        { q: "Qual discípulo andou sobre as águas com Jesus?", options: ["Pedro", "João", "Tiago", "André"], answer: 0, level: "Fácil" },
+        { q: "Quantos dias Jonas ficou no ventre do peixe?", options: ["1", "2", "3", "7"], answer: 2, level: "Médio" },
+        { q: "Quem derrubou as muralhas de Jericó?", options: ["Moisés", "Josué", "Calebe", "Davi"], answer: 1, level: "Médio" },
+        { q: "Quem negou Jesus três vezes?", options: ["Pedro", "Judas", "João", "Tomé"], answer: 0, level: "Médio" },
+        { q: "Qual profeta enfrentou os profetas de Baal no Monte Carmelo?", options: ["Elias", "Eliseu", "Jeremias", "Isaías"], answer: 0, level: "Médio" },
+        { q: "Quem foi o primeiro rei de Israel?", options: ["Saul", "Davi", "Salomão", "Josué"], answer: 0, level: "Difícil" },
+        { q: "Quem foi engolido pela terra por se rebelar contra Moisés?", options: ["Corá", "Arão", "Miriã", "Nadabe"], answer: 0, level: "Difícil" },
+        { q: "Quantos livros tem a Bíblia protestante?", options: ["72", "66", "70", "64"], answer: 1, level: "Difícil" },
+        { q: "Quem escreveu a maioria das cartas do Novo Testamento?", options: ["Pedro", "Paulo", "João", "Tiago"], answer: 1, level: "Difícil" }
+      ];
+
+      const prizes = ["R$ 1.000","R$ 5.000","R$ 10.000","R$ 50.000","R$ 100.000","R$ 200.000","R$ 500.000","R$ 1.000.000"];
+
+      let current = 0;
+      let score = 0;
+      let used5050 = false;
+      let usedSkip = false;
+      let usedUni = false;
+      let gameOver = false;
+
+      const startBtn = document.getElementById('startBtn');
+      const restartBtn = document.getElementById('restartBtn');
+      const btn5050 = document.getElementById('btn5050');
+      const btnSkip = document.getElementById('btnSkip');
+      const btnUni = document.getElementById('btnUni');
+
+      startBtn.addEventListener('click', startGame);
+      restartBtn.addEventListener('click', restartGame);
+      btn5050.addEventListener('click', use5050);
+      btnSkip.addEventListener('click', useSkip);
+      btnUni.addEventListener('click', useUniversitarios);
+
+      function startGame() {
+        document.getElementById('startScreen').classList.add('hidden');
+        document.getElementById('game').classList.remove('hidden');
+        loadQuestion();
+      }
+
+      function endGame(finalPrize) {
+        document.getElementById('game').classList.add('hidden');
+        document.getElementById('endScreen').classList.remove('hidden');
+        document.getElementById('finalMessage').innerText = `Você conquistou ${finalPrize} com uma pontuação de ${score}!`;
+      }
+
+      function restartGame() {
+        current = 0;
+        score = 0;
+        used5050 = false;
+        usedSkip = false;
+        usedUni = false;
+        gameOver = false;
+        document.getElementById('score').innerText = 'Pontuação: 0';
+        btn5050.disabled = false;
+        btnSkip.disabled = false;
+        btnUni.disabled = false;
+        document.getElementById('endScreen').classList.add('hidden');
+        document.getElementById('startScreen').classList.remove('hidden');
+      }
+
+      function loadQuestion() {
+        if (current >= questions.length) {
+          endGame(prizes[prizes.length - 1]);
+          return;
+        }
+        const q = questions[current];
+        document.getElementById('question').innerText = q.q;
+        document.getElementById('level').innerText = 'Nível: ' + q.level;
+        document.getElementById('prize').innerText = 'Prêmio atual: ' + prizes[Math.min(current, prizes.length - 1)];
+
+        const optionsDiv = document.getElementById('options');
+        optionsDiv.innerHTML = '';
+
+        q.options.forEach((opt, i) => {
+          const btn = document.createElement('button');
+          btn.innerText = opt;
+          btn.addEventListener('click', () => checkAnswer(i));
+          optionsDiv.appendChild(btn);
+        });
+      }
+
+      function checkAnswer(i) {
+        if (gameOver) return;
+        if (i === questions[current].answer) {
+          score += 10;
+          document.getElementById('score').innerText = 'Pontuação: ' + score;
+          alert('✅ Resposta correta!');
+          current++;
+          setTimeout(loadQuestion, 300);
+        } else {
+          alert('❌ Resposta errada!');
+          gameOver = true;
+          endGame(prizes[Math.max(0, current - 1)]);
+        }
+      }
+
+      function use5050() {
+        if (used5050 || gameOver) return;
+        used5050 = true;
+        btn5050.disabled = true;
+        const q = questions[current];
+        const optionsDiv = document.getElementById('options').children;
+        let removed = 0;
+        for (let i = 0; i < q.options.length; i++) {
+          if (i !== q.answer && removed < 2) {
+            optionsDiv[i].style.display = 'none';
+            removed++;
+          }
+        }
+      }
+
+      function useSkip() {
+        if (usedSkip || gameOver) return;
+        usedSkip = true;
+        btnSkip.disabled = true;
+        alert('⏭️ Pergunta pulada!');
+        current++;
+        loadQuestion();
+      }
+
+      function useUniversitarios() {
+        if (usedUni || gameOver) return;
+        usedUni = true;
+        btnUni.disabled = true;
+        const q = questions[current];
+        let chances = [0, 0, 0, 0];
+        chances[q
